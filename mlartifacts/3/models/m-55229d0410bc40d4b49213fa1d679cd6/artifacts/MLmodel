@@ -1,0 +1,30 @@
+artifact_path: mlflow-artifacts:/3/models/m-55229d0410bc40d4b49213fa1d679cd6/artifacts
+flavors:
+  python_function:
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.pkl
+    predict_fn: predict
+    python_version: 3.12.1
+  sklearn:
+    code: null
+    pickled_model: model.pkl
+    serialization_format: cloudpickle
+    sklearn_version: 1.5.2
+    skops_trusted_types: null
+is_signature_from_type_hint: false
+mlflow_version: 3.16.0
+model_id: m-55229d0410bc40d4b49213fa1d679cd6
+model_size_bytes: 784911
+model_uuid: m-55229d0410bc40d4b49213fa1d679cd6
+prompts: null
+run_id: 5b9c7fb172ab4da7bb56ac8475929b54
+signature:
+  inputs: '[{"type": "string", "name": "wind_dir", "required": true}, {"type": "double",
+    "name": "wind_speed", "required": true}]'
+  outputs: '[{"type": "tensor", "tensor-spec": {"dtype": "float32", "shape": [-1]}}]'
+  params: null
+type_hint_from_example: false
+utc_time_created: '2026-09-20 16:56:29.402420'
