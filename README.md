@@ -1,5 +1,61 @@
 # Forecasting Wind Power Production in Orkney
 
+## How to run
+
+**Files:** `script.py` (training pipeline), `features.py` (custom wind-direction transformers, shipped with the model), `MLproject` + `python_env.yaml` (MLflow Project), `exploration.ipynb` (exploration and notes).
+
+### 1. Start the tracking server
+
+```bash
+pip install -r requirements.txt
+mlflow server --host 127.0.0.1 --port 5000
+```
+
+> macOS: port 5000 is also used by AirPlay Receiver. Use `127.0.0.1` (not `localhost`) or turn AirPlay Receiver off.
+
+### 2. Train (MLflow Project)
+
+In a second terminal, from the repository root:
+
+```bash
+export MLFLOW_TRACKING_URI=http://127.0.0.1:5000
+mlflow run . --experiment-name orkney-wind-power                 # builds an isolated env from python_env.yaml (needs pyenv + virtualenv, or uv)
+mlflow run . --experiment-name orkney-wind-power --env-manager local   # or: reuse the current environment
+```
+
+Optional parameters, e.g. `-P alignment=forward -P train_days=60 -P test_start=2022-02-21 -P cv_splits=5`.
+
+One run logs a parent run `pipeline` with nested child runs, tagged by `study`:
+
+| study | what it compares |
+|---|---|
+| `encoding_x_model` | OneHot / radians / (u,v) vector encoding x Ridge / RandomForest / XGBoost |
+| `xgb_tuning` | XGBoost hyperparameters, using the best encoding for XGBoost |
+| `alignment` | centered vs forward 3h power window, for the selected pipeline |
+| `train_window` | training on the last 14 / 30 / 45 / 60 days vs all history |
+
+The best pipeline is selected by time-series cross-validation MAE on the training period (the test set is only used for reporting), registered as `OrkneyWindPower` with alias `champion`, and used to forecast `data/future.csv` (logged as `future_predictions.csv` / `.png`).
+
+### 3. Serve the model
+
+```bash
+export MLFLOW_TRACKING_URI=http://127.0.0.1:5000
+mlflow models serve -m "models:/OrkneyWindPower@champion" -p 5001 --env-manager local
+```
+
+Query the prediction endpoint with weather inputs (wind speed in m/s, compass direction):
+
+```bash
+curl -X POST http://127.0.0.1:5001/invocations \
+  -H 'Content-Type: application/json' \
+  -d '{"dataframe_split": {"columns": ["wind_speed", "wind_dir"], "data": [[15.2, "SE"], [8.0, "SW"]]}}'
+# {"predictions": [31.08..., 18.93...]}
+```
+
+---
+
+## Assignment brief
+
 The Orkney archipelago in the UK generates more than its net electricity needs from renewable energy, primarily wind power. However, wind power production is inherently variable and difficult to predict. Accurate forecasting is critical for grid stability, planning, and efficient energy distribution.
 
 In this assignment, you will design, implement, and serve a **reproducible machine learning pipeline** that predicts wind power generation in Orkney using real-world historical power data and weather forecasts. The emphasis is not on achieving the best possible accuracy, but on demonstrating good practices in **data engineering, modeling, reproducibility, and deployment** across the full machine learning lifecycle.
