@@ -23,7 +23,7 @@ mlflow run . --experiment-name orkney-wind-power                 # builds an iso
 mlflow run . --experiment-name orkney-wind-power --env-manager local   # or: reuse the current environment
 ```
 
-Optional parameters, e.g. `-P alignment=forward -P train_days=60 -P test_start=2022-02-21 -P cv_splits=5`.
+Optional parameters, e.g. `-P alignment=forward -P train_days=60 -P test_start=2022-02-21 -P cv_splits=5 -P register=true`.
 
 One run logs a parent run `pipeline` with nested child runs, tagged by `study`:
 
@@ -34,7 +34,9 @@ One run logs a parent run `pipeline` with nested child runs, tagged by `study`:
 | `alignment` | centered vs forward 3h power window, for the selected pipeline |
 | `train_window` | training on the last 14 / 30 / 45 / 60 days vs all history |
 
-The best pipeline is selected by time-series cross-validation MAE on the training period (the test set is only used for reporting), registered as `OrkneyWindPower` with alias `champion`, and used to forecast `data/future.csv` (logged as `future_predictions.csv` / `.png`).
+The best pipeline is selected by time-series cross-validation MAE on the training period (the test set is only used for reporting), logged as an MLflow model, and used to forecast `data/future.csv` (logged as `future_predictions.csv` / `.png`). With `-P register=true` it is also registered as `OrkneyWindPower` and the alias `champion` is moved to it; by default nothing is registered, so a reproduction run does not replace the served model.
+
+The served model (`OrkneyWindPower@champion`, version 1) was registered from the notebook's selected run, `Tuning_XGBoost_cfg0` in the experiment *Encoding and Model Comparison*.
 
 ### 3. Serve the model
 

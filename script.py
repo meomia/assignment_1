@@ -6,7 +6,8 @@ Runs as an MLflow Project entry point (see MLproject). One invocation:
      (one nested MLflow run per candidate)
   3. selects the best candidate by time-series cross-validation MAE on the training set
   4. studies the effect of the alignment window and the training window size
-  5. registers the selected model and predicts power for data/future.csv
+  5. logs the selected model (registers it as <model-name>@champion with --register true)
+     and predicts power for data/future.csv
 """
 import argparse
 import os
@@ -213,6 +214,8 @@ def main():
     parser.add_argument("--cv-splits", type=int, default=5)
     parser.add_argument("--experiment-name", default="orkney-wind-power")
     parser.add_argument("--model-name", default="OrkneyWindPower")
+    parser.add_argument("--register", default="false", choices=["true", "false"],
+                        help="register the selected model and point the 'champion' alias at it")
     args = parser.parse_args()
 
     # Tracking URI comes from MLFLOW_TRACKING_URI (e.g. http://127.0.0.1:5000); without it,
@@ -269,24 +272,28 @@ def main():
             run_candidate(f"train_window_{days or 'all'}d", "train_window", clone(best["pipeline"]), d,
                           min(args.cv_splits, 3), {"train_days": days, "selected": best["run_name"]})
 
-        # --- Log and register the selected model ---
+        # --- Log the selected model (and register it only when asked) ---
         pipeline = best["pipeline"]
         signature = infer_signature(X_train, pipeline.predict(X_train))
+        register = args.register == "true"
         # cloudpickle rather than the skops default: skops only loads allow-listed types, which
         # excludes XGBoost and our own encoders. We trust this model because we trained it.
         model_info = mlflow.sklearn.log_model(
             pipeline, name="model", signature=signature, input_example=X_train.head(3),
-            code_paths=["features.py"], registered_model_name=args.model_name,
+            code_paths=["features.py"], registered_model_name=args.model_name if register else None,
             serialization_format="cloudpickle",
         )
-        client = mlflow.MlflowClient()
-        client.set_registered_model_alias(args.model_name, "champion", model_info.registered_model_version)
-        print(f"Registered {args.model_name} v{model_info.registered_model_version} (alias: champion)")
+        if register:
+            client = mlflow.MlflowClient()
+            client.set_registered_model_alias(args.model_name, "champion", model_info.registered_model_version)
+            print(f"Registered {args.model_name} v{model_info.registered_model_version} (alias: champion)")
+        else:
+            print(f"Logged model {model_info.model_uri} (not registered; use -P register=true)")
 
-        # --- Forecast data/future.csv with the registered model ---
+        # --- Forecast data/future.csv with the model as saved by MLflow (not the in-memory object) ---
         future = read_csv_with_time_index(os.path.join(args.data_dir, "future.csv"))
         X_future = future.rename(columns={"Direction": "wind_dir", "Speed": "wind_speed"})[FEATURES]
-        loaded = mlflow.pyfunc.load_model(f"models:/{args.model_name}@champion")
+        loaded = mlflow.pyfunc.load_model(f"models:/{args.model_name}@champion" if register else model_info.model_uri)
         forecast = X_future.assign(predicted_power=np.clip(loaded.predict(X_future), 0, MAX_CAPACITY_MW))
         forecast_path = os.path.join(OUTPUT_DIR, "future_predictions.csv")
         forecast.to_csv(forecast_path)

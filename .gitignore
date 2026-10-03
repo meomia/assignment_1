@@ -209,3 +209,9 @@ __marimo__/
 
 # Pipeline outputs (also logged to MLflow)
 outputs/
+
+# Local MLflow tracking data (reproduce with `mlflow run .`)
+mlflow.db
+mlflow_old.db
+mlartifacts/
+mlruns/
