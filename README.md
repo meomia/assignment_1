@@ -2,57 +2,18 @@
 
 ## How to run
 
-**Files:** `script.py` (training pipeline), `features.py` (custom wind-direction transformers, shipped with the model), `MLproject` + `python_env.yaml` (MLflow Project), `exploration.ipynb` (exploration and notes).
+**Files:** `exploration.ipynb` (data alignment, preprocessing, experiments, model registration and the `future.csv` forecast), `data/` (input data).
 
-### 1. Start the tracking server
+1. Install the dependencies and start the tracking server:
+   ```bash
+   pip install -r requirements.txt
+   mlflow server --host 127.0.0.1 --port 5000
+   ```
+   > macOS: port 5000 is also used by AirPlay Receiver. Use `127.0.0.1` (not `localhost`) or turn AirPlay Receiver off.
+2. Open `exploration.ipynb` and run the cells from top to bottom. The experiments are logged to the MLflow experiment **Encoding and Model Comparison** (Stage 1: encoding x model grid, Stage 2: tuning), and the best pipeline is chosen by time-series cross-validation MAE.
+3. In the MLflow UI, register the final model of the selected run as `OrkneyWindPower` with the alias `champion`. The forecast cell then loads `models:/OrkneyWindPower@champion` and predicts `data/future.csv`.
 
-```bash
-pip install -r requirements.txt
-mlflow server --host 127.0.0.1 --port 5000
-```
-
-> macOS: port 5000 is also used by AirPlay Receiver. Use `127.0.0.1` (not `localhost`) or turn AirPlay Receiver off.
-
-### 2. Train (MLflow Project)
-
-In a second terminal, from the repository root:
-
-```bash
-export MLFLOW_TRACKING_URI=http://127.0.0.1:5000
-mlflow run . --experiment-name orkney-wind-power                 # builds an isolated env from python_env.yaml (needs pyenv + virtualenv, or uv)
-mlflow run . --experiment-name orkney-wind-power --env-manager local   # or: reuse the current environment
-```
-
-Optional parameters, e.g. `-P alignment=forward -P train_days=60 -P test_start=2022-02-21 -P cv_splits=5 -P register=true`.
-
-One run logs a parent run `pipeline` with nested child runs, tagged by `study`:
-
-| study | what it compares |
-|---|---|
-| `encoding_x_model` | OneHot / radians / (u,v) vector encoding x Ridge / RandomForest / XGBoost |
-| `xgb_tuning` | XGBoost hyperparameters, using the best encoding for XGBoost |
-| `alignment` | centered vs forward 3h power window, for the selected pipeline |
-| `train_window` | training on the last 14 / 30 / 45 / 60 days vs all history |
-
-The best pipeline is selected by time-series cross-validation MAE on the training period (the test set is only used for reporting), logged as an MLflow model, and used to forecast `data/future.csv` (logged as `future_predictions.csv` / `.png`). With `-P register=true` it is also registered as `OrkneyWindPower` and the alias `champion` is moved to it; by default nothing is registered, so a reproduction run does not replace the served model.
-
-The served model (`OrkneyWindPower@champion`, version 1) was registered from the notebook's selected run, `Tuning_XGBoost_cfg0` in the experiment *Encoding and Model Comparison*.
-
-### 3. Serve the model
-
-```bash
-export MLFLOW_TRACKING_URI=http://127.0.0.1:5000
-mlflow models serve -m "models:/OrkneyWindPower@champion" -p 5001 --env-manager local
-```
-
-Query the prediction endpoint with weather inputs (wind speed in m/s, compass direction):
-
-```bash
-curl -X POST http://127.0.0.1:5001/invocations \
-  -H 'Content-Type: application/json' \
-  -d '{"dataframe_split": {"columns": ["wind_speed", "wind_dir"], "data": [[15.2, "SE"], [8.0, "SW"]]}}'
-# {"predictions": [31.08..., 18.93...]}
-```
+Serving the model and packaging the project as an MLflow Project are not part of this submission.
 
 ---
 
