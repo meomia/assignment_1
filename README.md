@@ -47,6 +47,7 @@ Parameters (all optional):
 | `encoding` | `radians` | wind-direction encoding: `radians`, `vector` (u, v components) or `onehot` |
 | `n_estimators`, `max_depth`, `learning_rate` | `50`, `3`, `0.1` | XGBoost hyperparameters |
 | `test_start` | `2022-02-21` | first timestamp of the test period (chronological split) |
+| `train_days` | `0` | train only on the last N days before `test_start` (`0` = all history); the test period stays the same |
 | `register` | `false` | `true` registers the model as a new version of `OrkneyWindPower` |
 | `tracking_uri` | `http://127.0.0.1:5000` | MLflow tracking server |
 

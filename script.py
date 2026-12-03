@@ -66,10 +66,16 @@ def load_and_clean(data_dir):
 # ---------------------------------------------------------------------------------------
 # 2. Chronological split and pipeline (notebook cells 55, 57, 62, 66)
 
-def split(df, test_start):
-    """Train on everything before test_start, test on test_start and later (cell 55)."""
+def split(df, test_start, train_days=0):
+    """Train on everything before test_start, test on test_start and later (cell 55).
+
+    train_days > 0 keeps only the last `train_days` days before test_start for training
+    (to study the effect of the training window size); the test set stays the same.
+    """
     cutoff = pd.Timestamp(test_start, tz="UTC")
     train, test = df[df.index < cutoff], df[df.index >= cutoff]
+    if train_days > 0:
+        train = train[train.index >= cutoff - pd.Timedelta(days=train_days)]
     return train[FEATURES], train[TARGET], test[FEATURES], test[TARGET]
 
 
@@ -222,6 +228,8 @@ def main():
     parser.add_argument("--max-depth", type=int, default=3)
     parser.add_argument("--learning-rate", type=float, default=0.1)
     parser.add_argument("--test-start", default="2022-02-21")
+    parser.add_argument("--train-days", type=int, default=0,
+                        help="train only on the last N days before test-start (0 = all history)")
     parser.add_argument("--register", default="false", choices=["true", "false"],
                         help="register the model as a new version of OrkneyWindPower")
     parser.add_argument("--tracking-uri", default="http://127.0.0.1:5000")
@@ -231,14 +239,18 @@ def main():
     os.makedirs(OUTPUT_DIR, exist_ok=True)
 
     df = load_and_clean(DATA_DIR)
-    X_train, y_train, X_test, y_test = split(df, args.test_start)
+    X_train, y_train, X_test, y_test = split(df, args.test_start, args.train_days)
     pipeline = build_pipeline(args.encoding, args.n_estimators, args.max_depth, args.learning_rate)
 
-    with mlflow.start_run(run_name=f"{args.encoding}_xgb_{args.n_estimators}_{args.max_depth}") as run:
+    run_name = f"{args.encoding}_xgb_{args.n_estimators}_{args.max_depth}"
+    if args.train_days > 0:
+        run_name += f"_last{args.train_days}d"
+    with mlflow.start_run(run_name=run_name) as run:
         mlflow.log_params({
             "encoding": args.encoding, "model_type": "XGBoost",
             "n_estimators": args.n_estimators, "max_depth": args.max_depth,
             "learning_rate": args.learning_rate, "test_start": args.test_start,
+            "train_days": args.train_days, "train_start": str(X_train.index.min()),
             "n_train": len(X_train), "n_test": len(X_test),
         })
 
