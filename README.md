@@ -6,7 +6,7 @@
 
 | File | Purpose |
 |---|---|
-| `exploration.ipynb` | Exploration: data alignment and cleaning, encoding x model comparison and tuning (experiment *Encoding and Model Comparison*), model selection by time-series CV, registration, `future.csv` forecast |
+| `exploration.ipynb` | Exploration: data alignment and cleaning, encoding x model comparison and tuning (experiment *Encoding and Model Comparison*), model selection by time-series cross-validation (CV), registration, `future.csv` forecast |
 | `script.py` | The selected pipeline as a script: load + clean data, chronological split, imputer + wind-direction encoder + XGBoost, MLflow logging, `future.csv` forecast |
 | `MLproject` | MLflow Project: entry point and parameters for `mlflow run` |
 | `python_env.yaml` | Environment for `mlflow run`: Python 3.12 + `requirements.txt` |
