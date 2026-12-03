@@ -1,0 +1,23 @@
+name: orkney-wind-power
+
+python_env: python_env.yaml
+
+entry_points:
+  main:
+    parameters:
+      encoding: {type: string, default: radians}      # radians | vector | onehot
+      n_estimators: {type: int, default: 50}
+      max_depth: {type: int, default: 3}
+      learning_rate: {type: float, default: 0.1}
+      test_start: {type: string, default: "2022-02-21"}
+      register: {type: string, default: "false"}      # "true" adds a new version of OrkneyWindPower
+      tracking_uri: {type: string, default: "http://127.0.0.1:5000"}
+    command: >-
+      python script.py
+      --encoding {encoding}
+      --n-estimators {n_estimators}
+      --max-depth {max_depth}
+      --learning-rate {learning_rate}
+      --test-start {test_start}
+      --register {register}
+      --tracking-uri {tracking_uri}

@@ -1,0 +1,7 @@
+# Environment for `mlflow run` (MLflow's pip approach).
+# Python 3.12 is required: numpy 2.1.3 and scipy 1.18.1 in requirements.txt need it.
+python: "3.12"
+build_dependencies:
+  - pip
+dependencies:
+  - -r requirements.txt
