@@ -218,3 +218,4 @@ mlruns/
 
 # Report drafts, PDFs and screenshots (submitted separately, not part of the code repo)
 report/
+register_model_guide.pdf
